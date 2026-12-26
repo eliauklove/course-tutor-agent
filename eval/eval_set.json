@@ -1,0 +1,114 @@
+[
+  {
+    "id": "P1",
+    "chapter": "chapter_preliminaries",
+    "question": "在 PyTorch 里，要让一个张量参与梯度计算，需要设置它的哪个属性？",
+    "must_mention": [["requires_grad"]],
+    "reference": "requires_grad（如 w.requires_grad_(True)）"
+  },
+  {
+    "id": "P2",
+    "chapter": "chapter_preliminaries",
+    "question": "把矩阵 A 与向量 x 的乘积 Ax 按列来看，它是什么意思？",
+    "must_mention": [["线性组合", "加权和", "加权求和", "线性表出"]],
+    "reference": "A 的各列向量的线性组合，x 的各个分量就是组合系数（权重）"
+  },
+  {
+    "id": "P3",
+    "chapter": "chapter_preliminaries",
+    "question": "调用 backward() 之后，参数 w 的梯度保存在哪个属性里？",
+    "must_mention": [["grad"]],
+    "reference": "w.grad"
+  },
+  {
+    "id": "R1",
+    "chapter": "chapter_linear-regression",
+    "question": "线性回归通常用哪个损失函数？它长什么样？",
+    "must_mention": [["平方误差", "平方损失", "均方误差", "mse", "squared error", "1/2", "二分之一"]],
+    "reference": "平方误差损失：l = (1/2)(ŷ - y)^2（或均方误差）"
+  },
+  {
+    "id": "R2",
+    "chapter": "chapter_linear-regression",
+    "question": "小批量随机梯度下降（minibatch SGD）每次更新参数时，梯度是怎么得到的？",
+    "must_mention": [["小批量", "批量", "minibatch", "batch"], ["平均", "均值", "mean", "求和", "平均梯度"]],
+    "reference": "随机抽一个小批量，计算批量内各样本损失梯度的平均，再沿该平均梯度的反方向更新"
+  },
+  {
+    "id": "R3",
+    "chapter": "chapter_linear-regression",
+    "question": "K 折交叉验证具体是怎么做的？",
+    "must_mention": [["折交叉验证", "k 折", "k折", "k-fold", "kfold"], ["划分", "分成", "子集", "等大", "份"], ["平均", "均值"]],
+    "reference": "把数据随机分成 K 份，每轮用 1 份做验证、其余 K-1 份训练，轮流 K 轮，最后把 K 个验证损失取平均"
+  },
+  {
+    "id": "S1",
+    "chapter": "chapter_linear-classification",
+    "question": "softmax 运算的输出有什么特点，为什么可以把它当作概率分布？",
+    "must_mention": [["非负", "非负数", "正数", "大于 0", "大于0", "0 到 1", "0到1"], ["和为 1", "和为1", "总和为 1", "总和为1", "之和为 1", "总和是 1", "加起来", "归一化"]],
+    "reference": "每个分量取指数后除以总和：每个分量非负（正数）且所有分量之和为 1，可解释为各类别的概率"
+  },
+  {
+    "id": "S2",
+    "chapter": "chapter_linear-classification",
+    "question": "softmax 回归的交叉熵损失，用正确类别的预测概率来表达是什么样的？",
+    "must_mention": [["负对数", "取负对数", "对数", "-log", "−log", "-\\log", "log"]],
+    "reference": "l = -log ŷ_y，即正确类别预测概率的负对数"
+  },
+  {
+    "id": "S3",
+    "chapter": "chapter_linear-classification",
+    "question": "在 softmax 回归里，损失对 logit 向量 o 的梯度是什么形式？",
+    "must_mention": [["softmax", "预测概率", "预测分布", "ŷ", "\\hat{y}", "概率分布"], ["- y", "− y", "-y", "减去", "减 y", "减y", "差"]],
+    "reference": "∇_o l = softmax(o) - y = ŷ - y，即预测分布与独热真实标签之差"
+  },
+  {
+    "id": "S4",
+    "chapter": "chapter_linear-classification",
+    "question": "为什么不能把类别直接编号成 1、2、3，然后当数字去做线性回归？",
+    "must_mention": [["顺序", "有序", "次序", "大小", "大小关系", "数值", "度量"]],
+    "reference": "类别编号是人为的，没有大小顺序；回归会强加虚假的数值关系和大小惩罚"
+  },
+  {
+    "id": "M1",
+    "chapter": "chapter_multilayer-perceptrons",
+    "question": "多层感知机里为什么一定要加非线性激活函数？如果全是全连接层会怎样？",
+    "must_mention": [["线性", "仿射", "等价", "坍缩"], ["单层", "一层", "单个", "一个", "堆叠", "复合", "退化"]],
+    "reference": "没有非线性时，多个仿射变换的复合仍是一个仿射（线性）变换，堆叠多少层都等价于单层线性模型"
+  },
+  {
+    "id": "M2",
+    "chapter": "chapter_multilayer-perceptrons",
+    "question": "ReLU 的表达式是什么？它和 sigmoid、tanh 相比在梯度上有什么优势？",
+    "must_mention": [["max", "最大值", "大于 0", "大于0", "max("], ["饱和", "导数", "斜率"]],
+    "reference": "ReLU(z) = max(z, 0)；正区间导数恒为 1、不饱和，而 sigmoid 导数最大 0.25、tanh 导数不超过 1，两端饱和导致梯度消失"
+  },
+  {
+    "id": "M3",
+    "chapter": "chapter_multilayer-perceptrons",
+    "question": "暂退法（dropout）在训练时和预测时分别是怎么做的？",
+    "must_mention": [["训练"], ["丢弃", "置零", "置 0", "置0", "置为0", "随机", "drop"], ["预测", "测试", "推理"]],
+    "reference": "训练时以概率 p 随机置零隐藏激活并缩放保留部分；预测/测试时关闭 dropout，让所有单元确定性参与"
+  },
+  {
+    "id": "M4",
+    "chapter": "chapter_multilayer-perceptrons",
+    "question": "权重衰减是怎么缓解过拟合的？",
+    "must_mention": [["范数", "平方", "l2", "惩罚", "λ"], ["过拟合", "复杂度", "简单", "变小", "更小", "衰减"]],
+    "reference": "在损失里加 λ/2·||w||^2 惩罚，逼着权重变小，降低模型复杂度从而缓解过拟合"
+  },
+  {
+    "id": "G1",
+    "chapter": "general",
+    "question": "梯度消失是怎么回事？为什么深层网络用 sigmoid 激活函数时更容易出现？",
+    "must_mention": [["反向传播", "连乘", "相乘", "链式", "层"], ["饱和", "小于 1", "小于1", "0.25", "1/4", "接近 0", "接近0", "导数"]],
+    "reference": "反向传播时梯度逐层连乘，sigmoid 导数最大只有 0.25 且两端饱和，层数一多梯度乘起来迅速趋近 0"
+  },
+  {
+    "id": "G2",
+    "chapter": "general",
+    "question": "训练时学习率设得太大或者太小，分别会出什么问题？",
+    "must_mention": [["震荡", "振荡", "发散", "不收敛", "爆炸", "跳过", "越过", "来回"], ["慢", "收敛慢", "收敛缓慢", "耗时", "停滞", "太久", "缓慢"]],
+    "reference": "太大容易在最优解附近震荡甚至发散、不收敛；太小收敛很慢，可能长时间停在平坦区域"
+  }
+]

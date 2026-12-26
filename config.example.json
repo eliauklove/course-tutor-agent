@@ -1,0 +1,13 @@
+{
+  "base_url": "https://api.deepseek.com/v1",
+  "api_key": "",
+  "model": "deepseek-chat",
+  "temperature": 0.3,
+  "show_trace": true,
+  "chapters": [
+    "chapter_preliminaries",
+    "chapter_linear-regression",
+    "chapter_linear-classification",
+    "chapter_multilayer-perceptrons"
+  ]
+}

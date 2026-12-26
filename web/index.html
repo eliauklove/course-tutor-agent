@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课程助教 agent · 机器学习</title>
+<style>
+  :root {
+    --bg: #f3efe6;
+    --panel: #fffdf8;
+    --ink: #23211c;
+    --muted: #7b7466;
+    --line: #e3dccd;
+    --accent: #145c4b;
+    --accent-2: #1d7a65;
+    --accent-soft: #e4f0eb;
+    --side: #103b33;
+    --side-2: #0b2d27;
+    --side-ink: #e9f2ee;
+    --side-muted: #9ab8af;
+    --warn: #a35a12;
+    --warn-soft: #fdf1e0;
+    --ok: #1f7a4d;
+    --bad: #b23b3b;
+    --code-bg: #f0ece2;
+    --radius: 14px;
+    --shadow: 0 8px 28px rgba(32, 28, 20, .08);
+    --sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: grid; grid-template-columns: 292px 1fr; height: 100vh; overflow: hidden; }
+
+  /* ---------- 侧栏 ---------- */
+  .sidebar {
+    background: linear-gradient(170deg, var(--side) 0%, var(--side-2) 100%);
+    color: var(--side-ink);
+    padding: 22px 18px 16px;
+    display: flex; flex-direction: column; gap: 16px;
+    overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+    background: linear-gradient(140deg, #2f9c82, #145c4b);
+    display: grid; place-items: center;
+    font-family: var(--serif); font-size: 22px; font-weight: 700; color: #fffdf8;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 6px 16px rgba(0,0,0,.25);
+  }
+  .brand h1 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 700; letter-spacing: .5px; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--side-muted); }
+
+  .card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 12px;
+    padding: 12px 13px;
+  }
+  .status-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #e0a13c; flex: 0 0 auto; box-shadow: 0 0 0 3px rgba(224,161,60,.18); }
+  .dot.on { background: #43d6a6; box-shadow: 0 0 0 3px rgba(67,214,166,.18); }
+  .status-row b { font-weight: 600; color: var(--side-ink); }
+  .status-sub { font-size: 12px; color: var(--side-muted); margin-top: 6px; line-height: 1.55; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: rgba(0,0,0,.16); border-radius: 9px; padding: 8px 6px; text-align: center; }
+  .stat b { display: block; font-size: 18px; font-weight: 700; color: #fffdf8; font-family: var(--serif); line-height: 1.25; }
+  .stat span { font-size: 11px; color: var(--side-muted); }
+
+  .nav-title { font-size: 11px; letter-spacing: 1.5px; color: var(--side-muted); text-transform: uppercase; margin: 2px 2px 0; }
+  .nav { display: flex; flex-direction: column; gap: 6px; }
+  .nav button {
+    appearance: none; border: 1px solid transparent; background: transparent; color: var(--side-ink);
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: 10px; cursor: pointer;
+    font-family: inherit; font-size: 13.5px; text-align: left; text-decoration: none;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  .nav button:hover { background: rgba(255,255,255,.08); }
+  .nav button:active { transform: translateY(1px); }
+  .nav button .ico { width: 22px; height: 22px; display: grid; place-items: center; font-size: 14px; border-radius: 7px; background: rgba(255,255,255,.08); flex: 0 0 auto; }
+  .nav button.primary { background: #fffdf8; color: #123a32; font-weight: 600; }
+  .nav button.primary:hover { background: #f3efe6; }
+  .nav button.primary .ico { background: #e4f0eb; }
+  .nav button.danger { color: #f2b8a8; }
+
+  .side-foot { margin-top: auto; font-size: 11.5px; color: var(--side-muted); line-height: 1.6; border-top: 1px solid rgba(255,255,255,.10); padding-top: 12px; }
+  .side-foot b { color: #cfe5dd; font-weight: 600; }
+
+  /* ---------- 主区域 ---------- */
+  .chat { display: flex; flex-direction: column; min-width: 0; height: 100vh; position: relative; }
+  .topbar {
+    padding: 16px 28px 12px; border-bottom: 1px solid var(--line);
+    background: rgba(243, 239, 230, .88); backdrop-filter: blur(8px);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: 0 0 auto; z-index: 2;
+  }
+  .topbar h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 700; }
+  .topbar p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+  .trace-toggle { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; padding-top: 4px; }
+  .trace-toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 28px 0; flex: 0 0 auto; }
+  .chip {
+    border: 1px solid var(--line); background: var(--panel); color: #4b463b;
+    border-radius: 999px; padding: 5px 13px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .chip:hover { border-color: var(--accent-2); color: var(--accent); background: #f7fbf9; }
+
+  .messages { flex: 1 1 auto; overflow-y: auto; padding: 18px 28px 26px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+  .messages > * { max-width: 860px; width: 100%; margin: 0 auto; }
+
+  .msg { display: flex; gap: 11px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 10px; flex: 0 0 auto; display: grid; place-items: center;
+    font-family: var(--serif); font-size: 15px; font-weight: 700;
+  }
+  .msg.bot .avatar { background: linear-gradient(140deg, #2f9c82, #145c4b); color: #fffdf8; }
+  .msg.user .avatar { background: #e8e1d2; color: #4a4437; }
+  .msg-body { min-width: 0; max-width: min(78%, 700px); }
+  .msg.user .msg-body { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px;
+    padding: 12px 16px; box-shadow: 0 2px 10px rgba(40, 34, 22, .04);
+    white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  }
+  .msg.user .bubble {
+    background: var(--accent); color: #f5faf8; border-color: var(--accent);
+    border-radius: 14px 4px 14px 14px; box-shadow: 0 4px 14px rgba(20, 92, 75, .18);
+  }
+  .bubble code { font-family: var(--mono); font-size: .9em; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+  .bubble pre.code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 10px 12px; border-radius: 9px; overflow-x: auto; white-space: pre; margin: 8px 0; border: 1px solid #e6dfd0; }
+  .bubble strong { font-weight: 700; color: #16443a; }
+  .msg.user .bubble strong { color: inherit; }
+  .bubble.error { background: var(--warn-soft); border-color: #f0d7b4; color: #7a4508; }
+  .bubble.cmd { font-family: var(--mono); font-size: 12.5px; line-height: 1.7; background: #fbf8f1; }
+  .bubble.note { background: #fbf8f1; }
+  .cmd-label { font-family: var(--sans); font-size: 11px; letter-spacing: 1px; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+
+  details.trace { margin-bottom: 8px; border: 1px dashed #d4cbb8; border-radius: 10px; background: #faf7ef; overflow: hidden; }
+  details.trace summary { cursor: pointer; padding: 7px 12px; font-size: 12px; color: var(--muted); user-select: none; list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.trace summary::-webkit-details-marker { display: none; }
+  details.trace summary::before { content: "▸"; font-size: 11px; color: var(--accent-2); transition: transform .15s; }
+  details.trace[open] summary::before { transform: rotate(90deg); }
+  details.trace pre { margin: 0; padding: 4px 12px 10px; font-family: var(--mono); font-size: 11.5px; line-height: 1.65; color: #5f583f; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow-y: auto; }
+
+  .typing { display: inline-flex; gap: 4px; align-items: center; padding: 4px 2px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: #9bb3a9; display: inline-block; animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .18s; }
+  .typing i:nth-child(3) { animation-delay: .36s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+  /* ---------- 输入区 ---------- */
+  .composer-wrap { flex: 0 0 auto; padding: 10px 28px 18px; background: linear-gradient(to top, var(--bg) 70%, rgba(243,239,230,0)); }
+  .composer {
+    max-width: 860px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 10px 10px 10px 16px;
+    display: flex; align-items: flex-end; gap: 10px; transition: border-color .15s, box-shadow .15s;
+  }
+  .composer:focus-within { border-color: #7bb8a7; box-shadow: 0 10px 30px rgba(20, 92, 75, .12); }
+  .composer textarea {
+    flex: 1 1 auto; border: 0; outline: 0; resize: none; background: transparent;
+    font-family: inherit; font-size: 15px; line-height: 1.6; color: var(--ink);
+    max-height: 160px; min-height: 26px; padding: 5px 0;
+  }
+  .composer textarea::placeholder { color: #a69e8c; }
+  .send {
+    width: 40px; height: 40px; border-radius: 12px; border: 0; cursor: pointer; flex: 0 0 auto;
+    background: var(--accent); color: #fff; display: grid; place-items: center;
+    transition: background .15s, transform .05s, opacity .15s;
+  }
+  .send:hover { background: var(--accent-2); }
+  .send:active { transform: scale(.96); }
+  .send:disabled { opacity: .45; cursor: not-allowed; }
+  .send svg { width: 18px; height: 18px; }
+  .composer-hint { max-width: 860px; margin: 7px auto 0; font-size: 11.5px; color: #9a9281; display: flex; justify-content: space-between; padding: 0 4px; }
+
+  /* ---------- 弹窗 ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(21, 26, 23, .45); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: var(--panel); border-radius: 18px; width: 100%; max-width: 640px;
+    max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(10, 20, 16, .28);
+    border: 1px solid #ded6c5; animation: pop .16s ease-out;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+  .modal-head { padding: 16px 20px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .modal-head h3 { margin: 0; font-family: var(--serif); font-size: 18px; }
+  .modal-head button.close { appearance: none; border: 0; background: #f0ebdf; width: 30px; height: 30px; border-radius: 9px; cursor: pointer; font-size: 16px; color: #6e6757; line-height: 1; }
+  .modal-head button.close:hover { background: #e6dfcf; }
+  .modal-body { padding: 16px 20px 20px; overflow-y: auto; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 13px; color: #5d5748; font-weight: 600; }
+  .field input[type=text], .field select {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #d6cebb;
+    font-family: inherit; font-size: 14.5px; background: #fffefb; color: var(--ink); outline: none;
+  }
+  .field input[type=text]:focus, .field select:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(29,122,101,.12); }
+  .field .help { font-size: 12px; color: #948b77; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .btn {
+    appearance: none; border: 1px solid transparent; border-radius: 10px; padding: 10px 18px;
+    font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #fff; transition: background .15s, opacity .15s;
+  }
+  .btn:hover { background: var(--accent-2); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.ghost { background: #f2ede2; color: #4e483a; border-color: #e0d8c7; }
+  .btn.ghost:hover { background: #eae4d5; }
+  .btn-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .notice { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: #7a4508; border: 1px solid #f0d7b4; margin-bottom: 14px; }
+  .center { text-align: center; padding: 26px 0; color: var(--muted); }
+
+  .q { border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; margin-bottom: 12px; background: #fffefa; }
+  .q .q-topic { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; margin-bottom: 7px; }
+  .q .q-title { font-weight: 600; margin-bottom: 10px; }
+  .opt { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; transition: background .12s; }
+  .opt:hover { background: #f6f2e8; }
+  .opt input { margin-top: 4px; accent-color: var(--accent); }
+  .opt .letter { font-weight: 700; color: var(--accent); font-family: var(--serif); }
+  .opt.revealed { cursor: default; }
+  .opt.revealed:hover { background: transparent; }
+  .opt.right { background: #e8f5ee; border-color: #b9dfca; }
+  .opt.wrong { background: #fbeaea; border-color: #ecc3c3; }
+  .q-feedback { margin-top: 10px; font-size: 13px; line-height: 1.7; background: #faf7ef; border-radius: 9px; padding: 9px 12px; border: 1px solid #ece4d3; }
+  .q-feedback.ok { color: #17603d; }
+  .q-feedback.bad { color: #8c2f2f; }
+  .q-feedback .src { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .score { font-family: var(--serif); font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+  .score small { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px);
+    background: #1f3b34; color: #f3faf7; padding: 9px 18px; border-radius: 999px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 80; box-shadow: 0 10px 24px rgba(0,0,0,.2);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: #d5cdba; border-radius: 9px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #bfb6a0; background-clip: content-box; }
+  .messages::-webkit-scrollbar-thumb { background: #d9d2c2; background-clip: content-box; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 100dvh; }
+    .sidebar { padding: 10px 14px 11px; gap: 8px; max-height: none; overflow: visible; }
+    .brand { gap: 9px; }
+    .brand .logo { width: 34px; height: 34px; border-radius: 9px; font-size: 17px; }
+    .brand h1 { font-size: 16px; }
+    .brand p, .side-foot, .status-sub, .stats, .nav-title { display: none; }
+    .card { padding: 7px 11px; border-radius: 10px; }
+    .status-row { font-size: 12.5px; }
+    .nav { flex-direction: row; flex-wrap: wrap; gap: 5px; }
+    .nav button { padding: 6px 9px; font-size: 12px; border-radius: 9px; gap: 6px; }
+    .nav button .ico { width: 18px; height: 18px; font-size: 12px; border-radius: 6px; }
+    .chat { height: auto; min-height: 0; }
+    .topbar { padding: 10px 15px 8px; align-items: center; }
+    .topbar h2 { font-size: 17px; }
+    .topbar p { display: none; }
+    .trace-toggle { padding-top: 0; font-size: 12px; }
+    .chips { padding: 8px 15px 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: 0 0 auto; white-space: nowrap; padding: 4px 11px; }
+    .messages { padding: 12px 15px 16px; gap: 12px; }
+    .msg-body { max-width: 88%; }
+    .composer-wrap { padding: 8px 15px 11px; }
+    .composer { padding: 7px 7px 7px 13px; border-radius: 14px; }
+    .composer-hint { margin-top: 5px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">助</div>
+      <div>
+        <h1>课程助教</h1>
+        <p>机器学习 · D2L + 你的资料</p>
+      </div>
+    </div>
+
+    <div class="card" id="statusCard">
+      <div class="status-row"><span class="dot" id="statusDot"></span><b id="statusText">正在读取状态…</b></div>
+      <div class="status-sub" id="statusSub"></div>
+      <div class="stats">
+        <div class="stat"><b id="statChunks">–</b><span>小节</span></div>
+        <div class="stat"><b id="statDocs">–</b><span>其他资料</span></div>
+        <div class="stat"><b id="statMistakes">–</b><span>错题</span></div>
+      </div>
+    </div>
+
+    <div class="nav-title">学习工具</div>
+    <nav class="nav">
+      <button class="primary" data-act="quiz"><span class="ico">🎯</span>出题练习</button>
+      <button data-act="sources"><span class="ico">📚</span>查看知识库资料</button>
+      <button data-act="review"><span class="ico">📈</span>复习计划与薄弱点</button>
+      <button data-act="mistakes"><span class="ico">📝</span>最近错题</button>
+      <button data-act="add"><span class="ico">🔗</span>导入笔记 / 网页</button>
+      <button data-act="reset" class="danger"><span class="ico">🧹</span>清空对话记忆</button>
+    </nav>
+
+    <div class="side-foot">
+      <b>回答会标注出处</b>：教材小节、导入的笔记/网页，或明确注明「补充：通用知识」。<br>
+      命令行版入口：<code style="font-family:var(--mono)">python run.py</code>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <div class="topbar">
+      <div>
+        <h2>今天想弄懂哪个概念？</h2>
+        <p>手写 ReAct 循环 · 先检索再回答 · 答错自动进错题本</p>
+      </div>
+      <label class="trace-toggle" title="显示每步思考与工具调用">
+        <input type="checkbox" id="traceToggle" checked> 显示思考过程
+      </label>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip">什么是 softmax 回归？</button>
+      <button class="chip">ReLU 和 sigmoid 的梯度有什么区别？</button>
+      <button class="chip">K 折交叉验证怎么理解？</button>
+      <button class="chip">为什么需要 Dropout（暂退法）？</button>
+    </div>
+
+    <section class="messages" id="messages"></section>
+
+    <div class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="输入你的问题，例如：为什么需要暂退法（Dropout）？" autocomplete="off"></textarea>
+        <button class="send" id="sendBtn" type="submit" title="发送 (Enter)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </button>
+      </form>
+      <div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="hintRight"></span></div>
+    </div>
+  </main>
+</div>
+
+<!-- 通用弹窗 -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="close" id="modalClose" title="关闭">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const messages = $("messages");
+  const input = $("input");
+  const sendBtn = $("sendBtn");
+  const state = { status: null, busy: false, quiz: null };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+  function fmt(s) {
+    let t = esc(s);
+    t = t.replace(/```([\s\S]*?)```/g, (m, c) => '<pre class="code">' + c.replace(/^\n+|\n+$/g, "") + "</pre>");
+    t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    return t;
+  }
+  async function api(path, opts) {
+    const init = Object.assign({ headers: { "Content-Type": "application/json" } }, opts || {});
+    let res;
+    try {
+      res = await fetch(path, init);
+    } catch (e) {
+      return { error: "无法连接到本地服务（web.py 是否还在运行？）" };
+    }
+    let data;
+    try { data = await res.json(); } catch (e) { return { error: "服务返回了无法解析的内容。" }; }
+    return data;
+  }
+  let toastTimer = null;
+  function toast(text) {
+    const el = $("toast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+  function scrollBottom() { messages.scrollTop = messages.scrollHeight; }
+
+  // ---------- 消息渲染 ----------
+  function addUser(text) {
+    const div = document.createElement("div");
+    div.className = "msg user";
+    div.innerHTML = '<div class="avatar">我</div><div class="msg-body"><div class="bubble"></div></div>';
+    div.querySelector(".bubble").textContent = text;
+    messages.appendChild(div);
+    scrollBottom();
+  }
+  function addBot(html, opts) {
+    opts = opts || {};
+    const div = document.createElement("div");
+    div.className = "msg bot";
+    div.innerHTML = '<div class="avatar">助</div><div class="msg-body"></div>';
+    const body = div.querySelector(".msg-body");
+    if (opts.trace && opts.trace.length) {
+      const details = document.createElement("details");
+      details.className = "trace";
+      details.innerHTML = "<summary>查看思考过程（" + opts.trace.length + " 条记录）</summary><pre></pre>";
+      details.querySelector("pre").textContent = opts.trace.join("\n");
+      body.appendChild(details);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "bubble" + (opts.cls ? " " + opts.cls : "");
+    bubble.innerHTML = html;
+    body.appendChild(bubble);
+    messages.appendChild(div);
+    scrollBottom();
+    return { root: div, bubble: bubble, body: body };
+  }
+  function addPending() {
+    const div = document.createElement("div");
+    div.className = "msg bot";
+    div.innerHTML = '<div class="avatar">助</div><div class="msg-body"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>';
+    messages.appendChild(div);
+    scrollBottom();
+    return div;
+  }
+  function removeEl(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function setBusy(b) {
+    state.busy = b;
+    sendBtn.disabled = b;
+    refreshHint();
+  }
+  function refreshHint() {
+    const st = state.status;
+    $("hintRight").textContent = st && !st.llm_ready ? "未配置模型密钥，问答与出题暂不可用" : "";
+  }
+
+  // ---------- 状态 ----------
+  async function loadStatus() {
+    const st = await api("/api/status");
+    if (st.error) {
+      $("statusText").textContent = "状态读取失败";
+      $("statusSub").textContent = st.error;
+      return;
+    }
+    state.status = st;
+    $("statusDot").className = "dot" + (st.llm_ready ? " on" : "");
+    $("statusText").textContent = st.llm_ready ? ("模型已就绪 · " + st.model) : "尚未配置模型 api_key";
+    $("statusSub").textContent = st.llm_ready
+      ? (st.chapters.length + " 个 D2L 章节 · " + st.docs.length + " 份其他资料 · 可提问 / 出题")
+      : "本地命令可用；填入 api_key 并重启后解锁问答与出题";
+    $("statChunks").textContent = st.chunks;
+    $("statDocs").textContent = st.docs.length;
+    $("statMistakes").textContent = st.mistakes;
+    refreshHint();
+  }
+
+  // ---------- 欢迎消息 ----------
+  async function welcome() {
+    const st = await api("/api/status");
+    state.status = st.error ? null : st;
+    let html;
+    if (st.error) {
+      html = "服务状态读取失败：" + esc(st.error);
+      addBot(fmt(html), { cls: "error" });
+    } else if (!st.llm_ready) {
+      html = "你好，我是这门机器学习课的助教。\n\n" +
+        "**当前还没配置模型 API key**，所以「提问」「出题练习」暂时用不了；左侧的 **查看知识库资料、复习计划、错题本、导入笔记** 现在就能用。\n\n" +
+        "配置方法：打开项目里的 `config.json`，把 `api_key` 填上（默认指向 DeepSeek），保存后重启 `python web.py` 即可。\n\n" +
+        "目前知识库：**" + st.chunks + " 个小节**（" + st.chapters.length + " 个 D2L 章节 + " + st.docs.length + " 份其他资料）。";
+      addBot(fmt(html), { cls: "note" });
+    } else {
+      html = "你好，我是这门机器学习课的助教，当前模型是 **" + esc(st.model) + "**。\n\n" +
+        "我已经读过 **" + st.chunks + " 个小节**的资料（D2L 教材 " + st.chapters.length + " 章 + " + st.docs.length + " 份补充资料）。你可以：\n" +
+        "· 直接问我概念、公式、代码或作业题；\n" +
+        "· 让我用「出题练习」考考你，答错会自动进错题本；\n" +
+        "· 把笔记或网页链接导入知识库（左侧「导入笔记 / 网页」）。\n\n" +
+        "回答会标清出处；教材里没有的内容，我会明确告诉你这是教材之外的补充。";
+      addBot(fmt(html));
+    }
+    loadStatus();
+  }
+
+  // ---------- 提问 ----------
+  async function ask(question) {
+    question = (question || "").trim();
+    if (!question || state.busy) return;
+    addUser(question);
+    input.value = "";
+    autoGrow();
+    setBusy(true);
+    const pending = addPending();
+    const showTrace = $("traceToggle").checked;
+    const res = await api("/api/ask", { method: "POST", body: JSON.stringify({ question: question, trace: showTrace }) });
+    removeEl(pending);
+    if (res.error) {
+      addBot(fmt(res.error), { cls: "error" });
+    } else {
+      addBot(fmt(res.answer), { trace: showTrace ? res.trace : [] });
+    }
+    setBusy(false);
+    loadStatus();
+    input.focus();
+  }
+
+  // ---------- 本地命令：资料 / 复习 / 错题 ----------
+  async function showCommand(title, path) {
+    if (state.busy) return;
+    setBusy(true);
+    const pending = addPending();
+    const res = await api(path);
+    removeEl(pending);
+    if (res.error) {
+      addBot(fmt(res.error), { cls: "error" });
+    } else {
+      addBot('<div class="cmd-label">' + esc(title) + '</div>' + esc(res.text), { cls: "cmd" });
+    }
+    setBusy(false);
+  }
+
+  // ---------- 弹窗 ----------
+  const overlay = $("overlay");
+  function openModal(title, html) {
+    $("modalTitle").textContent = title;
+    $("modalBody").innerHTML = html;
+    overlay.classList.add("show");
+  }
+  function closeModal() {
+    overlay.classList.remove("show");
+    if (state.quiz && state.quiz.awaitingGrade) { state.quiz.awaitingGrade = false; }
+  }
+  $("modalClose").addEventListener("click", closeModal);
+  overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && overlay.classList.contains("show")) closeModal(); });
+
+  // ---------- 出题练习 ----------
+  function openQuiz() {
+    if (state.status && !state.status.llm_ready) {
+      addBot(fmt("出题需要模型接口：请先在 `config.json` 填入 `api_key` 并重启服务。"), { cls: "error" });
+      return;
+    }
+    openModal("出题练习", '' +
+      '<div class="field"><label for="quizTopic">练习主题</label>' +
+      '<input type="text" id="quizTopic" placeholder="例如：softmax 回归 / 多层感知机 / 权重衰减" value="">' +
+      '<span class="help">会在知识库里检索该主题的资料，再出 4 选 1 单选题。</span></div>' +
+      '<div class="field"><label for="quizN">题目数量</label>' +
+      '<select id="quizN"><option value="3" selected>3 题</option><option value="5">5 题</option><option value="2">2 题</option></select></div>' +
+      '<div class="btn-row"><button class="btn ghost" id="quizCancel">取消</button><button class="btn" id="quizGo">开始出题</button></div>');
+    $("quizCancel").addEventListener("click", closeModal);
+    $("quizGo").addEventListener("click", async () => {
+      const topic = $("quizTopic").value.trim();
+      const n = $("quizN").value;
+      if (!topic) { $("quizTopic").focus(); toast("请先填写练习主题"); return; }
+      const body = $("modalBody");
+      body.innerHTML = '<div class="center">正在检索「' + esc(topic) + '」并出题，请稍候…</div>';
+      const res = await api("/api/quiz", { method: "POST", body: JSON.stringify({ topic: topic, n: Number(n) }) });
+      if (res.error) {
+        body.innerHTML = '<div class="notice">' + esc(res.error) + '</div><div class="btn-row"><button class="btn ghost" id="quizBack">返回</button></div>';
+        $("quizBack").addEventListener("click", openQuiz);
+        return;
+      }
+      state.quiz = { id: res.quiz_id, topic: res.topic, questions: res.questions, awaitingGrade: false };
+      renderQuiz();
+    });
+    const t = $("quizTopic");
+    if (t) { t.focus(); t.addEventListener("keydown", (e) => { if (e.key === "Enter") $("quizGo").click(); }); }
+  }
+
+  function renderQuiz() {
+    const q = state.quiz;
+    const letters = "ABCD";
+    let html = '<div class="notice" style="background:#eef6f2;border-color:#cfe3d8;color:#145c4b">主题「' + esc(q.topic) + '」· 共 ' + q.questions.length + ' 题，做完后统一判分，错题自动记入错题本。</div>';
+    q.questions.forEach((item, i) => {
+      html += '<div class="q" data-q="' + i + '">' +
+        '<span class="q-topic">' + esc(item.topic || q.topic) + '</span>' +
+        '<div class="q-title">' + (i + 1) + '. ' + esc(item.question) + '</div>';
+      item.options.forEach((opt, j) => {
+        html += '<label class="opt" data-opt="' + j + '">' +
+          '<input type="radio" name="q' + i + '" value="' + j + '">' +
+          '<span class="letter">' + letters[j] + '</span><span class="opt-text">' + esc(opt) + '</span></label>';
+      });
+      html += '</div>';
+    });
+    html += '<div class="btn-row"><button class="btn ghost" id="quizQuit">关闭</button><button class="btn" id="quizSubmit">提交答案</button></div>';
+    $("modalBody").innerHTML = html;
+    $("quizQuit").addEventListener("click", closeModal);
+    $("quizSubmit").addEventListener("click", submitQuiz);
+  }
+
+  async function submitQuiz() {
+    const q = state.quiz;
+    if (!q || q.awaitingGrade) return;
+    const answers = [];
+    let missing = -1;
+    q.questions.forEach((item, i) => {
+      const sel = document.querySelector('input[name="q' + i + '"]:checked');
+      if (!sel && missing < 0) missing = i;
+      answers.push(sel ? Number(sel.value) : -1);
+    });
+    if (missing >= 0) {
+      const el = document.querySelector('.q[data-q="' + missing + '"]');
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.style.borderColor = "#d99a9a";
+      toast("第 " + (missing + 1) + " 题还没有选择答案");
+      return;
+    }
+    q.awaitingGrade = true;
+    const btn = $("quizSubmit");
+    btn.disabled = true; btn.textContent = "判分中…";
+    const res = await api("/api/quiz/grade", { method: "POST", body: JSON.stringify({ quiz_id: q.id, answers: answers }) });
+    if (res.error) {
+      q.awaitingGrade = false;
+      btn.disabled = false; btn.textContent = "提交答案";
+      toast(res.error);
+      return;
+    }
+    renderQuizResult(res);
+    loadStatus();
+  }
+
+  function renderQuizResult(res) {
+    const q = state.quiz;
+    const letters = "ABCD";
+    const wrong = res.total - res.correct;
+    let html = '<div class="score">答对 ' + res.correct + ' / ' + res.total + ' 题' +
+      '<small>' + (wrong === 0 ? "全部正确，漂亮！" : "错题已记入错题本，可看「复习计划」") + '</small></div>';
+    q.questions.forEach((item, i) => {
+      const r = res.results[i];
+      html += '<div class="q">' +
+        '<span class="q-topic">' + esc(item.topic || q.topic) + '</span>' +
+        '<div class="q-title">' + (i + 1) + '. ' + esc(item.question) + '</div>';
+      item.options.forEach((opt, j) => {
+        let cls = "opt revealed";
+        if (j === r.answer_index) cls += " right";
+        else if (j === r.chosen && !r.correct) cls += " wrong";
+        html += '<div class="' + cls + '"><span class="letter">' + letters[j] + '</span><span class="opt-text">' + esc(opt) +
+          (j === r.answer_index ? ' <b style="color:#17603d">✓ 正确答案</b>' : "") +
+          (j === r.chosen && !r.correct ? ' <b style="color:#8c2f2f">✗ 你的选择</b>' : "") +
+          '</span></div>';
+      });
+      html += '<div class="q-feedback ' + (r.correct ? "ok" : "bad") + '">' +
+        (r.correct ? "✓ 回答正确。" : "✗ 你选了 " + letters[r.chosen] + "，正确答案是 " + letters[r.answer_index] + "。") +
+        (r.explanation ? "<br>解析：" + esc(r.explanation) : "") +
+        (r.source ? '<span class="src">出处：' + esc(r.source) + '</span>' : "") +
+        '</div></div>';
+    });
+    html += '<div class="btn-row"><button class="btn ghost" id="quizAgain">再练一组</button><button class="btn" id="quizDone">完成</button></div>';
+    $("modalBody").innerHTML = html;
+    $("modalBody").scrollTop = 0;
+    $("quizDone").addEventListener("click", closeModal);
+    $("quizAgain").addEventListener("click", openQuiz);
+    state.quiz = null;
+  }
+
+  // ---------- 导入资料 ----------
+  function openAdd() {
+    openModal("导入笔记 / 网页", '' +
+      '<div class="field"><label for="addTarget">文件路径或网页链接</label>' +
+      '<input type="text" id="addTarget" placeholder="例如：examples/notes-example.md 或 https://pytorch.org/docs/stable/…">' +
+      '<span class="help">本地支持 .md / .txt / .html；链接会抓取正文并顺手存入知识库。导入后立即可被检索。</span></div>' +
+      '<div class="btn-row"><button class="btn ghost" id="addCancel">取消</button><button class="btn" id="addGo">导入</button></div>');
+    $("addCancel").addEventListener("click", closeModal);
+    const go = async () => {
+      const target = $("addTarget").value.trim();
+      if (!target) { $("addTarget").focus(); return; }
+      const btn = $("addGo");
+      btn.disabled = true; btn.textContent = "导入中…";
+      const res = await api("/api/add", { method: "POST", body: JSON.stringify({ target: target }) });
+      btn.disabled = false; btn.textContent = "导入";
+      if (res.error) { toast(res.error); return; }
+      closeModal();
+      addBot('<div class="cmd-label">导入资料</div>' + esc(res.message), { cls: "cmd" });
+      loadStatus();
+    };
+    $("addGo").addEventListener("click", go);
+    const inp = $("addTarget");
+    inp.focus();
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+
+  // ---------- 事件绑定 ----------
+  document.querySelectorAll(".nav button").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const act = btn.dataset.act;
+      if (act === "quiz") openQuiz();
+      else if (act === "sources") showCommand("知识库资料", "/api/sources");
+      else if (act === "review") showCommand("复习计划与薄弱点", "/api/review");
+      else if (act === "mistakes") showCommand("最近错题", "/api/mistakes");
+      else if (act === "add") openAdd();
+      else if (act === "reset") {
+        const res = await api("/api/reset", { method: "POST", body: "{}" });
+        messages.innerHTML = "";
+        toast(res.error ? res.error : "已清空对话记忆");
+        welcome();
+      }
+    });
+  });
+  $("chips").querySelectorAll(".chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      if (state.status && !state.status.llm_ready) {
+        addBot(fmt("提问需要模型接口：请先在 `config.json` 填入 `api_key` 并重启服务。"), { cls: "error" });
+        return;
+      }
+      ask(c.textContent);
+    });
+  });
+
+  const form = $("composer");
+  form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      ask(input.value);
+    }
+  });
+  function autoGrow() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  }
+  input.addEventListener("input", autoGrow);
+  window.addEventListener("load", () => { input.focus(); });
+
+  // ---------- 启动 ----------
+  welcome();
+})();
+</script>
+</body>
+</html>
