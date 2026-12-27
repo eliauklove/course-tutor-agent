@@ -16,19 +16,22 @@
 ## 1. 快速开始
 
 ```bash
-cd 2026-12-26-19-07-56
+# 0) 获取代码（只需一次）
+git clone https://github.com/eliauklove/course-tutor-agent.git
+cd course-tutor-agent
 
-# 1) 编辑 config.json，填入你的模型 api_key（首次运行已自动生成，base_url/model 默认 DeepSeek）
-#    不想用 DeepSeek？见下一节的替换表
-
-# 2) 离线自测：不需要 api_key、不消耗 token，验证知识库/工具/循环/错题本
+# 1) 离线自测：不需要 api_key、不消耗 token
+#    （首次运行若没有 data/kb.json，会先联网抓取并构建知识库，见下）
 python selftest.py
+
+# 2) 编辑 config.json，填入你的模型 api_key（首次运行会自动生成，base_url/model 默认 DeepSeek）
+#    不想用 DeepSeek？见下一节的替换表
 
 # 3) 交互式助教
 python run.py
 ```
 
-首次启动若没有 `data/kb.json`，会自动抓取 D2L 前四章（预备知识、线性回归、softmax 回归、多层感知机，约 15 秒）。当前目录里知识库已经建好，可离线直接用。
+首次启动若没有 `data/kb.json`，会自动抓取 D2L 前四章（预备知识、线性回归、softmax 回归、多层感知机，共约 26 页，**需要联网，视网络情况约 1–4 分钟，只需一次**；之后离线可用）。知识库、密钥与个人进度不会随仓库分发（已被 `.gitignore` 忽略），每人在自己机器上生成各自的一份。
 
 ```
 
@@ -58,6 +61,8 @@ python web.py --no-open      # 只启动服务，不自动打开浏览器
 
 网页里可以：直接提问（可折叠查看每步思考/工具调用）、一键出题练习（判分后错题自动入错题本）、查看知识库资料 / 复习计划 / 错题本、导入本地笔记或网页。服务只监听本机 `127.0.0.1`。
 
+> 首次运行 `python web.py` 同样会自动生成 `config.json`，缺少知识库时先联网构建（同上面的 1–4 分钟）。若 8765 端口被占用，用 `--port` 换一个端口即可。
+>
 > 网页和命令行共用 `config.json`、`data/kb.json`、`data/progress.json`，两边数据是同步的；改完 `api_key` 或导入资料后刷新页面（导入类操作即时生效，改 key 需重启 `python web.py`）。
 
 ### 换模型：只要改 `config.json`（OpenAI 兼容接口均可用）
@@ -245,6 +250,12 @@ python run.py eval --trace  # 同时打印每题的检索/思考过程
 - **只有单选题**，没有多选、填空、简答；
 - **单用户**：错题本存在本地 `data/progress.json`，没有账号隔离；
 - **评测只测关键词覆盖**，不等于严格的正确性评测。
+
+---
+
+## 许可证
+
+本项目以 [MIT License](LICENSE) 开源，可自由使用、修改、分发（请保留版权声明）。
 
 ---
 

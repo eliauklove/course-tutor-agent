@@ -50,6 +50,7 @@ class App:
         if kb is None:
             from ta.knowledge import build_kb  # 延迟导入，避免启动时无谓加载
 
+            print("[知识库] 还没有本地知识库，首次使用先抓取 D2L 默认章节（需联网，视网络情况约 1–4 分钟）……")
             build_kb(cfg["chapters"])
             kb = KB.load()
         if kb is None:
@@ -293,6 +294,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(host: str, port: int, open_browser: bool) -> None:
+    if config.ensure_config_file():
+        print("[配置] 已生成 config.json（api_key 为空）。填入你的模型 api_key 后即可问答、出题和评测。")
     cfg = config.load_config()
     try:
         app = App(cfg)
@@ -303,7 +306,8 @@ def serve(host: str, port: int, open_browser: bool) -> None:
     try:
         httpd = ThreadingHTTPServer((host, port), Handler)
     except OSError as exc:
-        print(f"[启动失败] 端口 {port} 无法监听：{exc}")
+        print(f"[启动失败] 端口 {port} 无法监听（可能被占用）：{exc}")
+        print(f"         换一个端口试试：python web.py --port {port + 1}")
         sys.exit(1)
     httpd.daemon_threads = True
     url = f"http://{host}:{port}/"
